@@ -1,0 +1,33 @@
+﻿@page "/destinations"
+
+<h3 class="mb-4">Destinations</h3>
+
+<table class="table table-striped border border-1">
+    <thead>
+        <tr>
+            <th>ID</th>
+            <th>Name</th>
+            <th>Experience Type</th>
+        </tr>
+    </thead>
+
+    <tbody>
+        @foreach (var destination in destinations)
+        {
+            <tr>
+                <td>@destination.DestinationId</td>
+                <td>@destination.Name</td>
+                <td>@destination.ExperienceType</td>
+            </tr>
+        }
+    </tbody>
+</table>
+
+@code {
+    private List<TravelApp.Data.Destination> destinations = [];
+
+    protected override void OnInitialized()
+    {
+        destinations = TravelApp.Data.Helper.GetDestinations();
+    }
+}

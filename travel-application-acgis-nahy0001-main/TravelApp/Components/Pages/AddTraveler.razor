@@ -1,0 +1,35 @@
+﻿@page "/addtraveler"
+@using TravelApp.Data
+
+<h3>Add Traveler</h3>
+
+<div class="mb-3">
+    <label class="form-label">First Name</label>
+    <input class="form-control" placeholder="Enter first name" />
+</div>
+
+<div class="mb-3">
+    <label class="form-label">Last Name</label>
+    <input class="form-control" placeholder="Enter last name" />
+</div>
+
+<div class="mb-3">
+    <label class="form-label">Travel Style</label>
+    <select class="form-select">
+        @foreach (var style in travelStyles)
+        {
+            <option value="@style">@style</option>
+        }
+    </select>
+</div>
+
+<button class="btn btn-secondary" disabled>Create Traveler (Part 2)</button>
+
+<p class="mt-3">
+    <a href="/travelers">← Back to Travelers</a>
+</p>
+
+@code {
+    private List<string> travelStyles = new() { "Budget", "Adventure", "Luxury" };
+}
+

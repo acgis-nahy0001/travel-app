@@ -1,0 +1,31 @@
+﻿@using TravelApp.Data
+@code {
+    [Parameter]
+    public Destination Dest { get; set; } = default!;
+
+    [Parameter]
+    public bool CanAdd { get; set; }
+
+    [Parameter]
+    public EventCallback<Destination> OnAdd { get; set; }
+
+    private async Task AddToTrip()
+    {
+        if (CanAdd)
+        {
+            await OnAdd.InvokeAsync(Dest);
+        }
+    }
+}
+
+<div class="card h-100">
+    <div class="card-body">
+        <h5 class="card-title">@Dest.Name</h5>
+        <p class="card-text">@Dest.ExperienceType — $@Dest.CostEstimate</p>
+        <button class="btn btn-primary" disabled="@(CanAdd ? null : true)" @onclick="AddToTrip">
+            Add to Trip
+        </button>
+    </div>
+</div>
+
+

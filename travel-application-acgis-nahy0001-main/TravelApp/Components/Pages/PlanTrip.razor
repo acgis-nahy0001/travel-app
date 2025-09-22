@@ -1,0 +1,127 @@
+﻿@page "/plantrip/{TravelerId:int}"
+@using TravelApp.Data
+@using TravelApp.Models
+@using Microsoft.EntityFrameworkCore
+@inject NavigationManager Navigation
+@inject TravelContext Db
+
+<h3 class="mt-4 mb-3">Plan Trip for @traveler?.FirstName @traveler?.LastName</h3>
+<p><strong>Style:</strong> @traveler?.Style</p>
+
+<div class="row">
+    <div class="col-md-9">
+        <div class="row">
+            @foreach (var destination in destinations)
+            {
+                <div class="col-md-6 mb-4">
+                    <DestinationCard 
+                        Dest="destination" 
+                        CanAdd="IsEligible(destination)" 
+                        OnAdd="AddToTrip" />
+                </div>
+            }
+        </div>
+    </div>
+    <div class="col-md-3">
+        <div class="border p-3 rounded">
+            <h5>Trip Itinerary</h5>
+
+            @if (selectedDestinations.Any())
+            {
+                <ul class="list-group">
+                    @foreach (var dest in selectedDestinations)
+                    {
+                        <li class="list-group-item">
+                            @dest.Name (@dest.ExperienceType, $@dest.CostEstimate)
+                        </li>
+                    }
+                </ul>
+                <p class="mt-3"><strong>Total Cost:</strong> $@TotalCost</p>
+                <p><strong>Experience Types:</strong> @string.Join(", ", ExperienceTypes)</p>
+            }
+            else
+            {
+                <p class="text-muted">No destinations selected yet.</p>
+            }
+
+            <button class="btn btn-success mt-3" @onclick="SaveTripPlan">Save Trip</button>
+        </div>
+    </div>
+</div>
+
+<a class="mt-4 d-block" href="/travelers">← Back to Travelers</a>
+
+@code {
+    [Parameter] public int TravelerId { get; set; }
+
+    private Traveler? traveler;
+    private List<Destination> destinations = new();
+    private List<Destination> selectedDestinations = new();
+
+    protected override async Task OnInitializedAsync()
+    {
+        traveler = await Db.Travelers
+            .Include(t => t.TripPlans)
+            .ThenInclude(tp => tp.Destination)
+            .FirstOrDefaultAsync(t => t.Id == TravelerId);
+
+        if (traveler == null)
+        {
+            Navigation.NavigateTo("/travelers");
+            return;
+        }
+
+        destinations = await Db.Destinations.ToListAsync();
+
+        // Preload previously selected destinations
+        selectedDestinations = traveler.TripPlans
+            .Select(tp => tp.Destination)
+            .ToList();
+    }
+
+    private bool IsEligible(Destination dest)
+    {
+        return traveler?.Style switch
+        {
+            "Budget" => dest.CostEstimate < 1500,
+            "Adventure" => dest.ExperienceType is "Nature" or "Culture",
+            "Luxury" => true,
+            _ => false
+        };
+    }
+
+    private void AddToTrip(Destination dest)
+    {
+        if (!selectedDestinations.Contains(dest))
+        {
+            selectedDestinations.Add(dest);
+        }
+    }
+
+    private async Task SaveTripPlan()
+    {
+        if (traveler == null) return;
+
+        // Remove old plans
+        var oldPlans = Db.TripPlans.Where(tp => tp.TravelerId == traveler.Id);
+        Db.TripPlans.RemoveRange(oldPlans);
+
+        // Add new plans
+        foreach (var dest in selectedDestinations)
+        {
+            Db.TripPlans.Add(new TripPlan
+            {
+                TravelerId = traveler.Id,
+                DestinationId = dest.DestinationId
+            });
+        }
+
+        await Db.SaveChangesAsync();
+        Navigation.NavigateTo("/travelers");
+    }
+
+    private double TotalCost => selectedDestinations.Sum(d => d.CostEstimate);
+
+    private IEnumerable<string> ExperienceTypes =>
+        selectedDestinations.Select(d => d.ExperienceType).Distinct();
+}
